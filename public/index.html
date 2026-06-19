@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>💬 Racun Shopee Receh — Live Chat</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0e1621;--card:#17212b;--msg-from:#2b5278;--accent:#6ab3f3;--green:#4fae4e;--text:#f5f5f5;--dim:#8b9bab;--link:#6ab3f3;--border:#1e2c3a}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+
+.hdr{background:var(--card);border-bottom:1px solid var(--border);padding:12px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between}
+.hdr .left{display:flex;align-items:center;gap:12px}
+.hdr .avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#ff6b35,#ee4d2d);display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+.hdr .info h2{font-size:1rem;font-weight:600}
+.hdr .info .sub{font-size:.72rem;color:var(--dim)}
+.hdr .status{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--green)}
+.hdr .dot{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.chat{flex:1;max-width:900px;width:100%;margin:0 auto;padding:12px 16px 100px}
+
+.date-sep{text-align:center;margin:16px 0 12px}
+.date-sep span{background:rgba(0,0,0,.3);color:var(--dim);padding:4px 14px;border-radius:12px;font-size:.72rem;font-weight:500}
+
+.msg{display:flex;gap:10px;margin-bottom:10px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.msg .ava{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:700;color:#fff;margin-top:2px}
+.msg .bubble{background:var(--msg-from);border-radius:12px 12px 12px 4px;padding:10px 14px;max-width:75%;min-width:120px}
+.msg .bubble .author{font-size:.72rem;font-weight:600;color:var(--accent);margin-bottom:4px}
+.msg .bubble .text{font-size:.88rem;line-height:1.6;word-break:break-word;white-space:pre-wrap}
+.msg .bubble .text a{color:var(--link);text-decoration:none;word-break:break-all}
+.msg .bubble .text a:hover{text-decoration:underline}
+.msg .bubble .imgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.msg .bubble .imgs img{max-width:300px;max-height:400px;border-radius:8px;cursor:pointer;object-fit:cover;transition:transform .2s}
+.msg .bubble .imgs img:hover{transform:scale(1.02)}
+.msg .bubble .links{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.msg .bubble .links a{display:flex;align-items:center;gap:8px;background:rgba(238,77,45,.1);border:1px solid rgba(238,77,45,.2);border-radius:8px;padding:8px 12px;color:var(--text);text-decoration:none;font-size:.8rem;transition:all .2s}
+.msg .bubble .links a:hover{background:rgba(238,77,45,.2);border-color:rgba(238,77,45,.4)}
+.msg .bubble .links a .icon{font-size:1.2rem}
+.msg .bubble .links a .details{flex:1;overflow:hidden}
+.msg .bubble .links a .details .domain{font-size:.68rem;color:var(--dim)}
+.msg .bubble .links a .details .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg .bubble .meta{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:6px;font-size:.65rem;color:rgba(255,255,255,.4)}
+
+.new-badge{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 20px;border-radius:20px;font-size:.8rem;font-weight:600;cursor:pointer;display:none;z-index:99;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.new-badge:hover{background:#5a9fd4}
+
+.footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;font-size:.72rem;color:var(--dim);z-index:100}
+.footer a{color:var(--link);text-decoration:none}
+
+.loading{text-align:center;padding:60px 20px;color:var(--dim)}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.9);z-index:1000;cursor:pointer;justify-content:center;align-items:center}
+.modal.active{display:flex}
+.modal img{max-width:95%;max-height:95%;object-fit:contain;border-radius:8px}
+
+@media(max-width:600px){.msg .bubble{max-width:88%}.msg .bubble .imgs img{max-width:250px}.hdr .info h2{font-size:.9rem}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="left">
+    <div class="avatar">🛍️</div>
+    <div class="info">
+      <h2>📢 Racun Shopee Receh ✨</h2>
+      <div class="sub">Telegram Channel • Live Chat Viewer</div>
+    </div>
+  </div>
+  <div class="status">
+    <div class="dot"></div>
+    <span>Live • <span id="update-time">--:--:--</span></span>
+  </div>
+</div>
+
+<div class="chat" id="chat">
+  <div class="loading"><div class="spinner"></div>Loading messages...</div>
+</div>
+
+<div class="new-badge" id="new-badge" onclick="scrollToBottom()">⬇️ Pesan baru</div>
+
+<div class="footer">
+  <span>💬 <span id="msg-count">0</span> messages • Auto-refresh 30s • Jam WIB (UTC+7)</span>
+  <a href="https://t.me/racun_shopee_receh" target="_blank">📱 Buka di Telegram</a>
+</div>
+
+<div class="modal" id="modal" onclick="this.classList.remove('active')">
+  <img id="modal-img" src="">
+</div>
+
+<script>
+let lastId = "";
+
+async function load() {
+  try {
+    const r = await fetch("/api/messages");
+    const d = await r.json();
+    if (!d.messages || !d.messages.length) return;
+
+    const chat = document.getElementById("chat");
+    const wasBottom = isNearBottom();
+    const newId = d.messages.map(m => m.id).join(",");
+
+    if (newId !== lastId) {
+      lastId = newId;
+      let html = "";
+      let lastDate = "";
+
+      for (const m of d.messages) {
+        if (m.error) { html += `<div class="date-sep"><span>⚠️ ${esc(m.error)}</span></div>`; continue; }
+        if (m.date && m.date !== lastDate) { lastDate = m.date; html += `<div class="date-sep"><span>📅 ${esc(m.date)}</span></div>`; }
+
+        const initial = m.author ? m.author[0].toUpperCase() : "?";
+        const colors = ["#e63946","#457b9d","#2a9d8f","#e9c46a","#f4a261","#264653"];
+        const color = colors[initial.charCodeAt(0) % colors.length];
+
+        let textHtml = m.text ? `<div class="text">${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">$1</a>')}</div>` : "";
+        let imgHtml = m.images?.length ? `<div class="imgs">${m.images.map(i => `<img src="${esc(i)}" loading="lazy" onclick="openImg(this.src)">`).join("")}</div>` : "";
+        let linkHtml = m.links?.length ? `<div class="links">${m.links.map(l => {
+          try { const u = new URL(l); return `<a href="${esc(l)}" target="_blank"><span class="icon">🔗</span><span class="details"><span class="domain">${esc(u.hostname.replace('www.',''))}</span><span class="path">${esc(u.pathname)}</span></span></a>`; }
+          catch { return `<a href="${esc(l)}" target="_blank">🔗 ${esc(l)}</a>`; }
+        }).join("")}</div>` : "";
+
+        html += `<div class="msg"><div class="ava" style="background:${color}">${esc(initial)}</div><div class="bubble"><div class="author">${esc(m.author)}</div>${textHtml}${imgHtml}${linkHtml}<div class="meta"><span>${esc(m.full_time||m.time||"")}</span><a href="${esc(m.url)}" target="_blank">↗️</a></div></div></div>`;
+      }
+
+      chat.innerHTML = html;
+      document.getElementById("msg-count").textContent = d.messages.filter(m => !m.error).length;
+      if (wasBottom) scrollToBottom();
+      else document.getElementById("new-badge").style.display = "block";
+    }
+    document.getElementById("update-time").textContent = d.updated || "--:--:--";
+  } catch(e) { console.error(e); }
+}
+
+function esc(s) { if (!s) return ""; const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function isNearBottom() { return window.innerHeight + window.scrollY >= document.body.offsetHeight - 150; }
+function scrollToBottom() { window.scrollTo(0, document.body.offsetHeight); document.getElementById("new-badge").style.display = "none"; }
+function openImg(src) { document.getElementById("modal-img").src = src; document.getElementById("modal").classList.add("active"); }
+window.addEventListener("scroll", () => { if (isNearBottom()) document.getElementById("new-badge").style.display = "none"; });
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
